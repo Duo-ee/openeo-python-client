@@ -4,7 +4,7 @@ from pathlib import PurePosixPath
 import pytest
 
 import openeo
-from openeo.rest import OpenEoApiPlainError
+from openeo.rest import CapabilitiesException, OpenEoApiPlainError
 from openeo.rest.userfile import UserFile
 
 API_URL = "https://oeo.test"
@@ -12,12 +12,84 @@ API_URL = "https://oeo.test"
 
 @pytest.fixture
 def con100(requests_mock) -> openeo.Connection:
-    requests_mock.get(API_URL + "/", json={"api_version": "1.0.0"})
+    requests_mock.get(
+        API_URL + "/",
+        json={
+            "api_version": "1.0.0",
+            "endpoints": [
+                {"path": "/files", "methods": ["GET"]},
+                {"path": "/files/{path}", "methods": ["GET", "PUT", "DELETE"]},
+            ],
+        },
+    )
     con = openeo.connect(API_URL)
     return con
 
 
 class TestUserFile:
+    @pytest.mark.parametrize("operation", ["list", "upload", "download", "delete"])
+    @pytest.mark.parametrize(
+        "endpoints",
+        [
+            [],
+            [{"path": "/files", "methods": ["POST"]}, {"path": "/files/{path}", "methods": ["POST"]}],
+        ],
+    )
+    def test_unsupported_operation(self, requests_mock, tmp_path, operation, endpoints):
+        requests_mock.get(API_URL + "/", json={"api_version": "1.0.0", "endpoints": endpoints})
+        connection = openeo.connect(API_URL)
+        source = tmp_path / "upload.txt"
+        source.write_bytes(b"test upload")
+        remote_file = connection.get_file("folder/file.txt")
+
+        with pytest.raises(CapabilitiesException, match="does not support"):
+            if operation == "list":
+                connection.list_files()
+            elif operation == "upload":
+                remote_file.upload(source)
+            elif operation == "download":
+                remote_file.download(tmp_path / "download.txt")
+            else:
+                remote_file.delete()
+        assert all("/files" not in request.path for request in requests_mock.request_history)
+        assert not (tmp_path / "download.txt").exists()
+
+    @pytest.mark.parametrize(
+        "operation,path,method",
+        [
+            ("list", "/files", "GET"),
+            ("upload", "/files/{path}", "PUT"),
+            ("download", "/files/{path}", "GET"),
+            ("delete", "/files/{path}", "DELETE"),
+        ],
+    )
+    def test_operation_with_only_its_required_capability(self, requests_mock, tmp_path, operation, path, method):
+        requests_mock.get(
+            API_URL + "/",
+            json={
+                "api_version": "1.0.0",
+                "endpoints": [{"path": path, "methods": [method]}],
+            },
+        )
+        connection = openeo.connect(API_URL)
+        remote_file = connection.get_file("folder/file.txt")
+        endpoint = API_URL + ("/files" if operation == "list" else "/files/folder/file.txt")
+        if operation == "list":
+            request = requests_mock.get(endpoint, json={"files": []})
+            assert list(connection.list_files()) == []
+        elif operation == "upload":
+            source = tmp_path / "upload.txt"
+            source.write_bytes(b"file payload")
+            request = requests_mock.put(endpoint, json={"path": "folder/file.txt"})
+            assert remote_file.upload(source).path == PurePosixPath("folder/file.txt")
+        elif operation == "download":
+            request = requests_mock.get(endpoint, content=b"file payload")
+            assert remote_file.download(tmp_path / "download.txt").read_bytes() == b"file payload"
+        else:
+            request = requests_mock.delete(endpoint, status_code=204)
+            remote_file.delete()
+        assert request.call_count == 1
+
     def test_simple(self, con100):
         f = UserFile("foo.txt", connection=con100)
         assert f.path == PurePosixPath("foo.txt")

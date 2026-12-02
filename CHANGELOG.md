@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Check backend capabilities before listing, uploading, downloading or deleting user files, and report unsupported operations before sending a file request ([#540](https://github.com/Open-EO/openeo-python-client/issues/540)).
 
 ## [0.55.0] - 2026-12-01
 
