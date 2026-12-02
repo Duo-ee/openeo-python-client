@@ -15,9 +15,22 @@ Allows you to interact with openEO backends from your own (local) Python environ
 [openEO Python Client Library docs](https://open-eo.github.io/openeo-python-client/)
 
 
-## Usage example
+## Usage examples
 
-A simple example, to give a feel of using this library:
+After [installing the client](#installation), try building a process graph locally.
+This example describes a normalized difference between two sample reflectance values:
+
+```python
+from openeo.processes import normalized_difference
+
+print(normalized_difference(x=0.6, y=0.2).to_json())
+```
+
+The printed JSON contains a `normalized_difference` node with the two inputs.
+Building the graph works offline and requires no account.
+
+To compute and download a vegetation index image, the following example connects
+to the Terrascope back-end. Sign in with a supported account when prompted:
 
 ```python
 import openeo
@@ -51,7 +64,9 @@ As always, it is recommended to work in some kind of virtual environment
 (using `venv`, `virtualenv`, conda, docker, ...)
 to install the `openeo` package and its dependencies:
 
-    pip install openeo
+    python -m pip install openeo
+
+To install this checkout instead, run `python -m pip install .` from the repository root.
 
 See the [installation docs](https://open-eo.github.io/openeo-python-client/installation.html)
 for more information, extras and alternatives.

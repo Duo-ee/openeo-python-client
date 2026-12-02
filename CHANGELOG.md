@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The README now includes an offline process graph example to try before signing in to a back-end.
+
 ### Removed
 
 ### Fixed
