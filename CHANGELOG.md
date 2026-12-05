@@ -7,16 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Jupyter rendering of cube metadata now shows estimated sizes (`≈`) of the spatial and temporal dimensions, based on STAC metadata and a quick STAC API search (`load_stac`, and `load_collection` with a `derived_from` link). This is an initial, best-effort implementation: estimates may deviate or be missing. ([#827](https://github.com/Open-EO/openeo-python-client/issues/827))
 
 ### Changed
-
-- `BatchJob.logs()` now requests log `audience="user"` by default instead of `"all"`, as back-ends only support the audiences `"user"` and `"developer"`. The error logs shown by `execute_batch`/`start_and_wait` request `audience="developer"` instead of `"all"`.
 
 ### Removed
 
 ### Fixed
 
 - Check backend capabilities before listing, uploading, downloading or deleting user files, and report unsupported operations before sending a file request ([#540](https://github.com/Open-EO/openeo-python-client/issues/540)).
+
+## [0.55.1] - 2026-12-03
+
+### Removed
+
+- `BatchJob.logs()`: remove the `audience` parameter introduced in 0.55.0. The client no longer requests a log audience (0.55.0 requested `"all"`, which some back-ends reject), so job logs, including the error logs shown by `execute_batch`/`start_and_wait`, are always the user (non-developer) logs.
+
 
 ## [0.55.0] - 2026-12-01
 
